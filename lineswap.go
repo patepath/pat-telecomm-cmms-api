@@ -32,6 +32,12 @@ type LineSwap struct {
 	Status           int       `json:"status"`
 }
 
+type Report struct {
+	Type    int `json:"type" gorm:"column:type"`
+	SubType int `json:"subtype" gorm:"column:subtype"`
+	Total   int `json:"total" gorm:"column:total"`
+}
+
 type LineSwapHandler struct {
 	DB *gorm.DB
 }
@@ -138,6 +144,8 @@ func (h *LineSwapHandler) FindByDate(c *gin.Context) {
 func (h *LineSwapHandler) FindToday(c *gin.Context) {
 	var lineSwaps []LineSwap
 
+	fmt.Println("Finding today's line swaps...")
+
 	//if err := h.DB.Preload("Phone").Preload("Tech").Where("created BETWEEN ? AND ?", startOfDay, endOfDay).Find(&lineSwaps).Error; err != nil {
 	if err := h.DB.Preload("Phone").Where("DATE(created) = CURDATE()").Find(&lineSwaps).Error; err != nil {
 		c.JSON(500, gin.H{"error": "Database error"})
@@ -194,5 +202,63 @@ func (h *LineSwapHandler) FindDaily(c *gin.Context) {
 
 		h.DB.Model(&LineSwap{}).Preload("Phone").Where("DATE(created) = ?", dateParam).Find(&issues)
 		c.JSON(http.StatusOK, issues)
+	}
+}
+
+func (h *LineSwapHandler) ReportDailyAll(c *gin.Context) {
+	var t = c.Param("token")
+
+	var claim, err = token.VerifyToken(t)
+	if err != nil {
+		log.Panic(err)
+	}
+
+	if claim.Role == 1 || claim.Role == 4 || claim.Role == 5 {
+		var dateParam = c.Param("date")
+
+		var reports []Report
+
+		h.DB.Model(&LineSwap{}).
+			Select("line_type as type, 0 as subtype, COUNT(*) as total").
+			Where("DATE(created) = ? AND line_type IS NOT NULL", dateParam).
+			Group("line_type").
+			Find(&reports)
+		c.JSON(http.StatusOK, reports)
+	}
+}
+
+func (h *LineSwapHandler) ReportDaily(c *gin.Context) {
+	var t = c.Param("token")
+
+	var claim, err = token.VerifyToken(t)
+	if err != nil {
+		log.Panic(err)
+	}
+
+	if claim.Role == 1 || claim.Role == 4 || claim.Role == 5 {
+		var dateParam = c.Param("date")
+		var typeParam = c.Param("type")
+
+		var reports []Report
+
+		//h.DB.Model(&LineSwap{}).
+		//	Select("issue_inquiry as subtype, issue_type as type,  count(*) as total").
+		//	Where("DATE(created) = ? AND line_type = ?", dateParam, typeParam).
+		//	Group("issue_type, issue_inquiry").
+		//	Scan(&reports)
+		h.DB.Raw(`
+		SELECT issue_type as type, issue_inquiry as subtype, count(*) as total
+		FROM line_swaps
+		WHERE DATE(created) = ? AND line_type = ?
+		GROUP BY issue_type, issue_inquiry`, dateParam, typeParam).Find(&reports)
+
+		jsonReports, err := json.Marshal(reports)
+		if err != nil {
+			log.Panic(err)
+		}
+
+		fmt.Println("Report Daily:", string(jsonReports))
+
+		c.JSON(http.StatusOK, reports)
 	}
 }
