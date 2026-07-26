@@ -238,19 +238,38 @@ func (h *LineSwapHandler) ReportDaily(c *gin.Context) {
 	if claim.Role == 1 || claim.Role == 4 || claim.Role == 5 {
 		var dateParam = c.Param("date")
 		var typeParam = c.Param("type")
-
 		var reports []Report
 
-		//h.DB.Model(&LineSwap{}).
-		//	Select("issue_inquiry as subtype, issue_type as type,  count(*) as total").
-		//	Where("DATE(created) = ? AND line_type = ?", dateParam, typeParam).
-		//	Group("issue_type, issue_inquiry").
-		//	Scan(&reports)
 		h.DB.Raw(`
 		SELECT issue_type as type, issue_inquiry as subtype, count(*) as total
 		FROM line_swaps
 		WHERE DATE(created) = ? AND line_type = ?
 		GROUP BY issue_type, issue_inquiry`, dateParam, typeParam).Find(&reports)
+
+		c.JSON(http.StatusOK, reports)
+	}
+}
+
+func (h *LineSwapHandler) ReportPeriodAll(c *gin.Context) {
+	var t = c.Param("token")
+
+	var claim, err = token.VerifyToken(t)
+	if err != nil {
+		log.Panic(err)
+	}
+
+	if claim.Role == 1 || claim.Role == 4 || claim.Role == 5 {
+		var frmdateParam = c.Param("frmdate")
+		var toDateParam = c.Param("todate")
+		var reports []Report
+
+		fmt.Println("form: ", frmdateParam, ", to: ", toDateParam)
+
+		h.DB.Raw(`
+		SELECT line_type as type, 0 as subtype, count(*) as total
+		FROM line_swaps
+		WHERE DATE(created) BETWEEN ? AND ? 
+		GROUP BY line_type`, frmdateParam, toDateParam).Find(&reports)
 
 		jsonReports, err := json.Marshal(reports)
 		if err != nil {
@@ -259,6 +278,29 @@ func (h *LineSwapHandler) ReportDaily(c *gin.Context) {
 
 		fmt.Println("Report Daily:", string(jsonReports))
 
+		c.JSON(http.StatusOK, reports)
+	}
+}
+
+func (h *LineSwapHandler) ReportPeriod(c *gin.Context) {
+	var t = c.Param("token")
+
+	var claim, err = token.VerifyToken(t)
+	if err != nil {
+		log.Panic(err)
+	}
+
+	if claim.Role == 1 || claim.Role == 4 || claim.Role == 5 {
+		var frmdateParam = c.Param("frmdate")
+		var toDateParam = c.Param("todate")
+		var typeParam = c.Param("type")
+		var reports []Report
+
+		h.DB.Raw(`
+		SELECT issue_type as type, issue_inquiry as subtype, count(*) as total
+		FROM line_swaps
+		WHERE DATE(created) BETWEEN ? AND ? AND line_type = ?
+		GROUP BY issue_type, issue_inquiry`, frmdateParam, toDateParam, typeParam).Find(&reports)
 		c.JSON(http.StatusOK, reports)
 	}
 }

@@ -35,7 +35,7 @@ func main() {
 
 	dsn := os.Getenv("dsn")
 
-	gin.SetMode(gin.ReleaseMode)
+	//gin.SetMode(gin.ReleaseMode)
 	r := gin.Default()
 	r.Use(CORSMiddleware())
 
@@ -125,6 +125,8 @@ func main() {
 		lineswapGroup.GET(("/finddaily/:token/:date"), lineswap.FindDaily)
 		lineswapGroup.GET(("/reportdailyall/:token/:date"), lineswap.ReportDailyAll)
 		lineswapGroup.GET(("/reportdaily/:token/:date/:type"), lineswap.ReportDaily)
+		lineswapGroup.GET(("/reportperiodall/:token/:frmdate/:todate"), lineswap.ReportPeriodAll)
+		lineswapGroup.GET(("/reportperiod/:token/:frmdate/:todate/:type"), lineswap.ReportPeriod)
 	}
 
 	r.Run("192.168.0.10:8082")
