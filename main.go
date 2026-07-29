@@ -126,7 +126,8 @@ func main() {
 		lineswapGroup.GET(("/reportdailyall/:token/:date"), lineswap.ReportDailyAll)
 		lineswapGroup.GET(("/reportdaily/:token/:date/:type"), lineswap.ReportDaily)
 		lineswapGroup.GET(("/reportperiodall/:token/:frmdate/:todate"), lineswap.ReportPeriodAll)
-		lineswapGroup.GET(("/reportperiod/:token/:frmdate/:todate/:type"), lineswap.ReportPeriod)
+		lineswapGroup.GET(("/reportperiod/:token/:frmdate/:todate/:type"), lineswap.ReportPeriodAll)
+		lineswapGroup.GET(("/reportbyperiod/:token/:frmdate/:todate"), lineswap.ReportByPeriod)
 	}
 
 	r.Run("192.168.0.10:8082")

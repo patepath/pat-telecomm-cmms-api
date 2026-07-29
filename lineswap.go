@@ -227,6 +227,29 @@ func (h *LineSwapHandler) ReportDailyAll(c *gin.Context) {
 	}
 }
 
+func (h *LineSwapHandler) ReportByPeriod(c *gin.Context) {
+	var t = c.Param("token")
+
+	var claim, err = token.VerifyToken(t)
+	if err != nil {
+		log.Panic(err)
+	}
+
+	if claim.Role == 1 || claim.Role == 4 || claim.Role == 5 {
+		var frmdateParam = c.Param("frmdate")
+		var todateParam = c.Param("todate")
+		var rs []LineSwap
+
+		fmt.Println("frmdate: ", frmdateParam, ", todata: ", todateParam)
+
+		h.DB.Model(&LineSwap{}).
+			Preload("Phone").
+			Where("DATE(created) BETWEEN ? AND ?", frmdateParam, todateParam).
+			Find(&rs)
+		c.JSON(http.StatusOK, rs)
+	}
+}
+
 func (h *LineSwapHandler) ReportDaily(c *gin.Context) {
 	var t = c.Param("token")
 
@@ -263,20 +286,11 @@ func (h *LineSwapHandler) ReportPeriodAll(c *gin.Context) {
 		var toDateParam = c.Param("todate")
 		var reports []Report
 
-		fmt.Println("form: ", frmdateParam, ", to: ", toDateParam)
-
 		h.DB.Raw(`
 		SELECT line_type as type, 0 as subtype, count(*) as total
 		FROM line_swaps
 		WHERE DATE(created) BETWEEN ? AND ? 
 		GROUP BY line_type`, frmdateParam, toDateParam).Find(&reports)
-
-		jsonReports, err := json.Marshal(reports)
-		if err != nil {
-			log.Panic(err)
-		}
-
-		fmt.Println("Report Daily:", string(jsonReports))
 
 		c.JSON(http.StatusOK, reports)
 	}
