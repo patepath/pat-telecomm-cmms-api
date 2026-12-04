@@ -2,6 +2,7 @@ package token
 
 import (
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -14,9 +15,25 @@ type CustomClaims struct {
 	jwt.RegisteredClaims
 }
 
-var jwtKey = []byte("aoise29387-12=123hr;1sfOGAS87vbfas49-*wpe98r1t23re123r102_(*&erq9ds;AOip293r")
+func signingKey() ([]byte, error) {
+	key := os.Getenv("JWT_SECRET")
+	if len(key) < 32 {
+		return nil, fmt.Errorf("JWT_SECRET must be set to at least 32 bytes")
+	}
+	return []byte(key), nil
+}
+
+func ValidateSecret() error {
+	_, err := signingKey()
+	return err
+}
 
 func GenerateToken(username string, position string, role uint8) (string, error) {
+	key, err := signingKey()
+	if err != nil {
+		return "", err
+	}
+
 	// Set custom and registered claims
 	claims := &CustomClaims{
 		Username: username,
@@ -31,7 +48,7 @@ func GenerateToken(username string, position string, role uint8) (string, error)
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
 	// Sign the token with the secret key
-	tokenString, err := token.SignedString(jwtKey)
+	tokenString, err := token.SignedString(key)
 	if err != nil {
 		return "", err
 	}
@@ -40,10 +57,23 @@ func GenerateToken(username string, position string, role uint8) (string, error)
 }
 
 func VerifyToken(tokenString string) (*CustomClaims, error) {
+	key, err := signingKey()
+	if err != nil {
+		return nil, err
+	}
+
 	// Parse the token and validate its signature and claims
-	token, err := jwt.ParseWithClaims(tokenString, &CustomClaims{}, func(token *jwt.Token) (interface{}, error) {
-		return jwtKey, nil
-	})
+	token, err := jwt.ParseWithClaims(
+		tokenString,
+		&CustomClaims{},
+		func(token *jwt.Token) (interface{}, error) {
+			if token.Method != jwt.SigningMethodHS256 {
+				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+			}
+			return key, nil
+		},
+		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+	)
 
 	if err != nil {
 		return nil, err

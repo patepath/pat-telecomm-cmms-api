@@ -213,7 +213,7 @@ func (h *LineSwapHandler) ReportDailyAll(c *gin.Context) {
 		log.Panic(err)
 	}
 
-	if claim.Role == 1 || claim.Role == 4 || claim.Role == 5 {
+	if claim.Role == 1 || claim.Role == 2 || claim.Role == 4 || claim.Role == 5 {
 		var dateParam = c.Param("date")
 
 		var reports []Report
@@ -258,7 +258,7 @@ func (h *LineSwapHandler) ReportDaily(c *gin.Context) {
 		log.Panic(err)
 	}
 
-	if claim.Role == 1 || claim.Role == 4 || claim.Role == 5 {
+	if claim.Role == 1 || claim.Role == 2 || claim.Role == 4 || claim.Role == 5 {
 		var dateParam = c.Param("date")
 		var typeParam = c.Param("type")
 		var reports []Report

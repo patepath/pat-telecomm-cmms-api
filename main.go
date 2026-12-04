@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 
+	"cmms-api/token"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 )
@@ -33,6 +34,10 @@ func main() {
 		log.Panic(err)
 	}
 
+	if err := token.ValidateSecret(); err != nil {
+		log.Fatal(err)
+	}
+
 	dsn := os.Getenv("dsn")
 
 	gin.SetMode(gin.ReleaseMode)
@@ -48,7 +53,7 @@ func main() {
 	{
 		userGroup.GET("/findall/:token", login.FindAll)
 		userGroup.GET("/gettech/:token", login.GetTech)
-		userGroup.POST("/add", login.Add)
+		userGroup.POST("/add/:token", login.Add)
 		userGroup.POST("/save/:token", login.Save)
 		userGroup.POST("/changepassword/:token", login.ChangePassword)
 	}
@@ -130,6 +135,6 @@ func main() {
 		lineswapGroup.GET(("/reportbyperiod/:token/:frmdate/:todate"), lineswap.ReportByPeriod)
 	}
 
-	r.Run("192.168.0.10:8082")
-	//r.Run("localhost:8082")
+	//r.Run("192.168.0.10:8082")
+	r.Run("localhost:8082")
 }

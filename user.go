@@ -16,13 +16,27 @@ import (
 type User struct {
 	Id        int       `gorm:"primaryKey;autoIncrement" json:"id"`
 	Name      string    `gorm:"size:25;not null" json:"name"`
-	Password  string    `gorm:"size:255;not null" json:"password"`
+	Password  string    `gorm:"size:255;not null" json:"-"`
 	Role      uint8     `gorm:"not null" json:"role"`
 	FirstName string    `json:"firstname"`
 	LastName  string    `json:"lastname"`
 	Position  string    `gorm:"size:255;not null" json:"position"`
 	Status    uint8     `gorm:"not null" json:"status"`
 	Modified  time.Time `gorm:"autoUpdateTime" json:"modified"`
+}
+
+func (u *User) UnmarshalJSON(data []byte) error {
+	type userAlias User
+	var decoded struct {
+		*userAlias
+		Password string `json:"password"`
+	}
+	decoded.userAlias = (*userAlias)(u)
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	u.Password = decoded.Password
+	return nil
 }
 
 type LoginHandler struct {
@@ -63,6 +77,16 @@ func (h *LoginHandler) Login(c *gin.Context) {
 }
 
 func (h *LoginHandler) Add(c *gin.Context) {
+	claim, err := token.VerifyToken(c.Param("token"))
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"success": false})
+		return
+	}
+	if claim.Role != 1 {
+		c.JSON(http.StatusForbidden, gin.H{"success": false})
+		return
+	}
+
 	body, err := io.ReadAll(c.Request.Body)
 	if err != nil {
 		log.Panic(err)
@@ -72,7 +96,10 @@ func (h *LoginHandler) Add(c *gin.Context) {
 	json.Unmarshal(body, &user)
 
 	if h.DB.Where(&User{Name: user.Name}).First(&u).RowsAffected == 0 {
-		h.DB.Create(&user)
+		if err := h.DB.Create(&user).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"success": false})
+			return
+		}
 		c.JSON(http.StatusOK, user)
 
 	} else {
