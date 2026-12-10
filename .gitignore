@@ -1,4 +1,6 @@
 .env
+.env.local
+.env.*.local
 attach/
 cmms-api.exe
 cmms-api.exe~
